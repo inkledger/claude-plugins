@@ -13,8 +13,9 @@ The `inkledger` plugin connects Claude Code to your inkledger issues through the
   tracker writes and time tracking).
   - macOS: in `/Applications`. Elsewhere, set `IKL_APP_BIN` to the path of
     `inkledger.app/Contents/MacOS/inkledger`.
-  - Windows: set the user environment variable `IKL_APP_BIN` to the installed app, by default
-    `%LOCALAPPDATA%\inkledger\inkledger.exe`, then restart Claude Code.
+  - Windows: the installer sets the user environment variable `IKL_APP_BIN` to the installed app
+    (by default `%LOCALAPPDATA%\inkledger\inkledger.exe`); restart Claude Code after installing.
+    Set it by hand only for a portable or custom setup.
 - An inkledger server of the same release, reached over HTTPS or on this computer. A server on the
   office network needs its local CA installed in the system first.
 
