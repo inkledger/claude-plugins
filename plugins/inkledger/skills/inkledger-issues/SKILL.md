@@ -1,6 +1,6 @@
 ---
 name: inkledger-issues
-description: Look up, filter and download the user's issues from inkledger (Jira and the other trackers inkledger syncs) through the inkledger MCP server. Use when the user asks to see, list, search, filter, read or download their issues, tickets or tasks, or names an issue key (APP-12, owner/repo#12) to read.
+description: Look up, filter and download the user's issues from inkledger (Jira and the other trackers inkledger syncs) through the inkledger MCP server. Use when the user asks to see, list, search, filter, read or download their issues, tickets or tasks, or names an issue key (APP-12, owner/repo#12) to read; also to comment, move or create issues on the tracker, approved by the user in the app.
 ---
 
 # inkledger issues
@@ -51,6 +51,31 @@ they can change the text first), whatever the client, the OS or the permission m
   after it) like any tracker write, approved in the app. Only on the user's request, never on your own.
   A `done` result with `commentError` means the move was made but the comment maybe not: read the
   issue before sending the comment again.
+
+## Creating an issue
+
+For work asked before any issue existed (an analyst's request, a bug found while working): the new
+issue gives the session's time, plans and resolutions a home. Needs the scope `issues:write`; like a
+comment, it is created only once the user approves it in the inkledger app, where they may change the
+summary and the description first.
+
+1. `suggest_issue_placement({ account?, summary, description?, repo?, hint?, connectionId? })`: read
+   only. Where the issue belongs (tracker, project, type), as ranked candidates, each with why. Call it
+   first; pass `repo` (the git repository you work in) and `hint` (anything the user said about it).
+2. **Propose the top candidate to the user**: project, type and the other classification (labels,
+   components, priority, parent), with the summary and the description. Never create on your own
+   choice; when the user picks another candidate or project, use theirs.
+3. `list_create_targets({ account?, connectionId?, project?, type? })`: read only. The trackers the
+   user can create on and their projects (the ones that can't, with why); with `connectionId` and
+   `project`, the types it offers; with a `type` too, the fields that type asks for. Use it to check
+   the choice and fill the required fields.
+4. `create_issue({ account?, connectionId, project, type?, summary, description?, labels?, components?,
+   priority?, parent?, fields?, assignToMe? })`: asks for the issue. `description` in Markdown; no
+   `type` means the tracker's task type. It answers like the other writes (`done`, `rejected`,
+   `pending` with its `requestId`, …); `done` has `result.key` and `result.url`, and
+   `write_status` reads a pending one later.
+5. Once created, work on the new key: `start_tracking` on it (with `timer:write`) and, in plan mode,
+   the plan is saved on it (`save_plan`). Tell the user the key and its link.
 
 ## Time tracking
 
@@ -112,6 +137,9 @@ When the user asks to download or save issues:
   one write per call, never several in a loop inside a script. Write in the tracker's language (the
   language of the issue and its comments). Read `list_transitions` before `transition_issue` and use
   a transition whose `executable` is true, or pass the `fields` its `requirements` ask for.
+- Creating an issue: summary and description in the tracker's language (the language of the
+  project's issues); one issue per call, and never a second one for the same request while the first
+  is `pending`.
 - Tell the user the write waits for them in the inkledger app. When it comes back `pending`, don't
   send it again: read it later with `write_status`. When it is `rejected`, don't retry the same
   write: ask what to change.
