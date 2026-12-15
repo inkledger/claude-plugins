@@ -8,7 +8,7 @@ activity_dir() {
   case "$(uname -s)" in
     Darwin) printf '%s' "$HOME/Library/Caches/inkledger/sessions" ;;
     MINGW* | MSYS* | CYGWIN*)
-      base="${LOCALAPPDATA:-$HOME/AppData/Local}"
+      base="${LOCALAPPDATA:-${USERPROFILE:-$HOME}/AppData/Local}"
       command -v cygpath >/dev/null 2>&1 && base="$(cygpath -u "$base")"
       printf '%s' "$base/inkledger/sessions" ;;
     *) printf '%s' "${XDG_CACHE_HOME:-$HOME/.cache}/inkledger/sessions" ;;
