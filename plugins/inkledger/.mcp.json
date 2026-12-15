@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "inkledger": {
+      "command": "${IKL_APP_BIN:-/Applications/inkledger.app/Contents/MacOS/inkledger}",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

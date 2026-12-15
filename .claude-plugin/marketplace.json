@@ -1,0 +1,24 @@
+{
+  "name": "inkledger",
+  "owner": {
+    "name": "inkledger"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for inkledger, the self-hosted time tracker for issue trackers."
+  },
+  "plugins": [
+    {
+      "name": "inkledger",
+      "source": "./plugins/inkledger",
+      "description": "Your inkledger issues from Claude Code, through the inkledger app (macOS, Windows): search and download them, write plans and resolutions, comment and change status with your approval, and track time on the issue a session works on.",
+      "version": "1.3.0",
+      "category": "productivity",
+      "keywords": [
+        "issues",
+        "jira",
+        "time tracking",
+        "mcp"
+      ]
+    }
+  ]
+}
