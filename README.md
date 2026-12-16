@@ -39,7 +39,17 @@ change status; run your timer). Each linked server is one account for the plugin
 - The plugin starts the app as `inkledger mcp` (no window): an MCP server whose tools call the
   server with that key. Its skill, `inkledger-issues`, tells Claude how to use them.
 - Hooks: at a session's start Claude is told its session id (for time tracking); prompts and tool
-  calls keep a tracked session's timer alive. They do nothing for a session that tracks no issue.
+  calls keep a tracked session's timer alive. They do nothing else for a session that tracks no issue.
+- Workflow reminders (1.6.0): with the app's time tracking set up, the session start reminds Claude
+  of the issue workflow (start the timer from the message naming the issue, move it when planning
+  starts, close once after the commit: resolution, the "fixed" move with a comment, the time). A
+  message naming an issue key (APP-12, owner/repo#12, a tracker link) and a successful `git commit`
+  or `git push` add one line each to Claude's context, once per key. They only remind: every write
+  still waits for your approval in the app. Your own words and the project's memory come first.
+  - `INKLEDGER_NUDGES=0` turns the reminders off.
+  - `INKLEDGER_COMMENT_LANG` names the language of comments and notes (default: Italian).
+  - They keep a few small files per session in the plugin's data folder, removed after two quiet days.
+- Tests: `sh tests/hooks.sh`.
 - Unlink in the app, or revoke the key in Settings › Agent access from any browser, and the access
   stops at once. Attachment links already handed out stay valid until they expire (one hour).
 

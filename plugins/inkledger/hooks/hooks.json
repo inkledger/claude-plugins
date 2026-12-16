@@ -1,5 +1,5 @@
 {
-  "description": "inkledger time tracking: tells Claude its session id, keeps a tracking session's timer alive while the session is active, and marks whose turn it is (the user's or Claude's) for the split of the time",
+  "description": "inkledger time tracking: tells Claude its session id, keeps a tracking session's timer alive while the session is active, and marks whose turn it is (the user's or Claude's) for the split of the time, and reminds Claude of the issue workflow (a key in a message, a commit or push; INKLEDGER_NUDGES=0 turns the reminders off)",
   "hooks": {
     "SessionStart": [
       {

@@ -1,6 +1,6 @@
 {
   "name": "inkledger",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Your inkledger issues from Claude Code: search with inkledger's query language, download as Markdown, write plans and resolutions, and (when you allow it when linking) comment and change status on the tracker, each write confirmed by you in a dialog. It can also run your inkledger timer on the issue a session works on: each start and stop confirmed by you in the app, from when the work on the topic began. Keys stay in the system's credential store.",
   "author": {
     "name": "inkledger"
