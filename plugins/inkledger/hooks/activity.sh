@@ -1,7 +1,14 @@
 #!/bin/sh
-# A Claude Code session is active (a prompt, a tool): its activity file is touched, so the inkledger
-# app keeps its timer running. Only for a session that tracks an issue (the app made the file when
-# it started tracking); anything else exits at once. No output, never an error.
+# A Claude Code session's events, for the inkledger app. Only for a session that tracks an issue
+# (the app made its activity file when it started tracking); anything else exits at once. No
+# output, never an error. $1 names the event:
+# - prompt, pre, post, fail: the session is active, its activity file is touched (the app keeps its
+#   timer running while it is younger than 15 minutes); no name (an older hooks.json) does the same;
+# - every named event is also appended to "<session>.ev" as "<epoch seconds> <event>": whose turn it
+#   is, for the split of the time between the user and Claude (docs/work/agent-activity.md in the
+#   app's repository). stop, interrupt, permission, idle, elicitation, denied and end append only:
+#   they never count as activity.
+event="${1:-}"
 input="$(cat 2>/dev/null)" || exit 0
 # The activity directory, the same as the inkledger app's (inkledger timer activity-dir).
 activity_dir() {
@@ -24,5 +31,12 @@ session="$(field session_id)"
 case "$session" in *[!A-Za-z0-9_-]*| "") exit 0 ;; esac
 [ ${#session} -ge 8 ] && [ ${#session} -le 64 ] || exit 0
 file="$(activity_dir)/$session"
-[ -e "$file" ] && touch "$file" 2>/dev/null
+[ -e "$file" ] || exit 0
+case "$event" in
+  "" | prompt | pre | post | fail) touch "$file" 2>/dev/null ;;
+esac
+case "$event" in
+  prompt | pre | post | fail | denied | stop | interrupt | permission | idle | elicitation | end)
+    printf '%s %s\n' "$(date +%s)" "$event" >>"$file.ev" 2>/dev/null ;;
+esac
 exit 0

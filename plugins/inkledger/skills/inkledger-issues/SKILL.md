@@ -99,6 +99,13 @@ pass it as `session`.
   commits saved through `save_resolution`), closed on its tracker and no comment of yours waits for
   approval. After 15 minutes without activity in the session the user's app shows the timer as left
   by a quiet session (it keeps counting; the user decides); when the session goes on it is taken back.
+- Time split: when the user turned on "Measure my work vs. Claude's" (Settings › Agent access), the
+  inkledger app splits a tracked issue's time into the user's work (prompting, reading the session,
+  testing in the apps they marked), Claude working while they wait, and time elsewhere or away. It
+  uses this plugin's hooks (whose turn it is), system idle time and only the id of the app in front:
+  never window titles, URLs or keystrokes. It is informative only: logged time never depends on it,
+  and you have nothing to call for it. Needs Claude Code 2.1.335 or later for Esc to count as the
+  end of your turn.
 
 ## Reading and logging time
 
