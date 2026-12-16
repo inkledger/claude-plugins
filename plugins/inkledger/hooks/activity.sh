@@ -1,7 +1,9 @@
 #!/bin/sh
-# A Claude Code session's events, for the inkledger app. Only for a session that tracks an issue
-# (the app made its activity file when it started tracking); anything else exits at once. No
-# output, never an error. $1 names the event:
+# A Claude Code session's events, for the inkledger app. Never an error. A user's message (prompt)
+# prints its time, for every session: "inkledger: message at <ISO time>" goes into Claude's context,
+# so start_tracking can propose when the work on a topic began. The rest only for a session that
+# tracks an issue (the app made its activity file when it started tracking), without output; anything
+# else exits at once. $1 names the event:
 # - prompt, pre, post, fail: the session is active, its activity file is touched (the app keeps its
 #   timer running while it is younger than 15 minutes); no name (an older hooks.json) does the same;
 # - every named event is also appended to "<session>.ev" as "<epoch seconds> <event>": whose turn it
@@ -30,6 +32,8 @@ field() {
 session="$(field session_id)"
 case "$session" in *[!A-Za-z0-9_-]*| "") exit 0 ;; esac
 [ ${#session} -ge 8 ] && [ ${#session} -le 64 ] || exit 0
+# The offset with its colon (+01:00), which macOS's date can't print.
+[ "$event" = prompt ] && echo "inkledger: message at $(date +%Y-%m-%dT%H:%M:%S%z | sed 's/\([0-9][0-9]\)$/:\1/')"
 file="$(activity_dir)/$session"
 [ -e "$file" ] || exit 0
 case "$event" in

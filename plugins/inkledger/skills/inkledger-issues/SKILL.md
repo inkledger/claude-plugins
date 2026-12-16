@@ -83,19 +83,24 @@ With the scope `timer:write` (chosen when linking), the session runs the user's 
 the issue it works on. The session id is in your context (the plugin's SessionStart hook says it):
 pass it as `session`.
 
-- `start_tracking({ account?, issue_key, connection_id?, session, mode?, seen_epoch?, note? })`: call it
-  when you start actually working on an issue (not when only reading it). Answers `status`:
-  - `started` / `running`: the timer runs, labelled "Claude Code · <project>".
-  - `needsChoice`: other timers run (`running`). **Ask the user** whether to Switch (pause them; their
-    time is asked to be logged) or run in Parallel (only if `parallelAllowed`), never choose yourself;
-    then call again with `mode` and `seen_epoch` set to the answer's `epoch`.
-  - `following`: the user's own timer (or another active session's) runs on that issue: fine.
-  - `paused`: the user paused or stopped it: tell them, never start it again yourself.
-  `note` is the worklog comment, in the tracker's language (the user reviews it when logging).
+- `start_tracking({ account?, issue_key, connection_id?, session, from?, note? })`: call it when you
+  start actually working on an issue (not when only reading it). A new timer starts only once the
+  user approves it on a card in the inkledger app, where they pick from when it starts and, with other
+  timers running, Switch or Parallel: tell them it waits there, never ask that choice in chat. It waits
+  up to two minutes: `done` (`result.status` started, following or paused), `rejected` (don't ask
+  again for that issue unless the user says so), or `pending` with its `requestId` (`write_status`
+  later; never ask twice). Without a card: `running` (this session's timer, or one orphaned in this
+  project, taken back), `following` (the user's own or another active session's runs on it: fine),
+  `paused` (the user paused or stopped it: tell them, never start it again yourself).
+  - `from`: when the work on the issue began, as the hook's lines give it: the time of the user's
+    message that started the topic (`inkledger: message at …` before it), else `inkledger: session
+    started at …`; left out, it starts now. The user can change it on the card.
+  - `note` is the worklog comment, in the tracker's language (the user reviews it when logging).
 - `stop_tracking({ account?, session, issue_key?, stop? })`: when the user says the work stops, or
-  you leave the issue. The stop asks the user to log the time; nothing is logged by itself.
+  you leave the issue. The stop is asked on a card too: the timer runs on until the user approves, and
+  ends when you asked unless they change it; then they log the time. Nothing is logged by itself.
 - `tracking_status({ account?, session })`: what this session tracks.
-- The timer stops by itself, asking the user to log it, once the issue is resolved (a resolution with
+- The user is asked to stop the timer (a card, once) when the issue is resolved (a resolution with
   commits saved through `save_resolution`), closed on its tracker and no comment of yours waits for
   approval. After 15 minutes without activity in the session the user's app shows the timer as left
   by a quiet session (it keeps counting; the user decides); when the session goes on it is taken back.
@@ -169,7 +174,7 @@ cycle; "go on" means the next issue, never skipping a step.
 3. **Tracker**: the comment and each status move, shown first, approved in the app one write at a time;
    then `save_resolution` with the commits.
 4. **Time without gaps**: the timer runs from the first minute of the analysis. Moving to the next
-   issue, call `start_tracking` on it (Switch, as the user chose) without `stop_tracking` in between;
+   issue, call `start_tracking` on it (the user picks Switch on its card) without `stop_tracking` in between;
    check `list_worklogs` and cover any gap with `log_work` on the issue that time belongs to.
 5. **Time report**: at the end of each issue present the time spent on it; if the user rejects the
    worklog, work the times out again from the session (leave out waits for approval) and propose them

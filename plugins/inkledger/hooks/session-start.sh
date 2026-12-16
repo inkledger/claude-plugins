@@ -1,7 +1,9 @@
 #!/bin/sh
 # At a session's start: Claude is told its session id (the inkledger MCP server has no other way to
-# know it) and, on a resume, /clear, compaction or fork, which issue timers this session (or another
-# of this project gone quiet) left running, so it can take them back with start_tracking.
+# know it), when the session started (start_tracking proposes it when no message says better: kept
+# in <session>.start beside the activity files, once the app made that folder), and, on a resume,
+# /clear, compaction or fork, which issue timers this session (or another of this project gone quiet)
+# left running, so it can take them back with start_tracking.
 input="$(cat 2>/dev/null)" || exit 0
 # The activity directory, the same as the inkledger app's (inkledger timer activity-dir).
 activity_dir() {
@@ -31,6 +33,15 @@ finder=find; [ -x /usr/bin/find ] && finder=/usr/bin/find
 # The folder's name, as the app takes it (a Windows path may use backslashes).
 p="${CLAUDE_PROJECT_DIR:-$(pwd)}"; p="${p%[/\\]}"; project="${p##*[/\\]}"
 echo "inkledger: this Claude Code session's id is $session. Pass it as \"session\" to the inkledger start_tracking, stop_tracking and tracking_status tools."
+# A new id starts now (startup, /clear, a fork); a resumed or compacted one started when it was saved.
+case "$source" in
+  resume | compact) started="$(cat "$dir/$session.start" 2>/dev/null)" ;;
+  *)
+    started="$(date +%Y-%m-%dT%H:%M:%S%z | sed 's/\([0-9][0-9]\)$/:\1/')"
+    [ -d "$dir" ] && printf '%s\n' "$started" >"$dir/$session.start" 2>/dev/null
+    ;;
+esac
+[ -n "$started" ] && echo "inkledger: session started at $started."
 case "$source" in
   resume | clear | compact | fork)
     app="${IKL_APP_BIN:-/Applications/inkledger.app/Contents/MacOS/inkledger}"
