@@ -116,8 +116,8 @@ With the scope `timer:write` (chosen when linking), the session runs the user's 
 the issue it works on. The session id is in your context (the plugin's SessionStart hook says it):
 pass it as `session`.
 
-- `start_tracking({ account?, issue_key, connection_id?, session, from?, note? })`: call it when you
-  start actually working on an issue (not when only reading it). A new timer starts only once the
+- `start_tracking({ account?, issue_key, connection_id?, session, from?, note? })`: call it at the
+  start of the work on an issue, as "Every issue session" says (not for an issue only looked up). A new timer starts only once the
   user approves it on a card in the inkledger app, where they pick from when it starts and, with other
   timers running, Switch or Parallel: tell them it waits there, never ask that choice in chat. It waits
   up to two minutes: `done` (`result.status` started, following or paused), `rejected` (don't ask
@@ -130,8 +130,8 @@ pass it as `session`.
     started at …`; left out, it starts now. The user can change it on the card.
   - `note` is the worklog comment, in the comment language (see "Every issue session"; the user
     reviews it when logging).
-- `stop_tracking({ account?, session, issue_key?, stop? })`: when the user says the work stops, or
-  you leave the issue. The stop is asked on a card too: the timer runs on until the user approves, and
+- `stop_tracking({ account?, session, issue_key?, stop? })`: at the closing (after the commit, see
+  "Every issue session"), when the user says the work stops, or when you leave the issue. The stop is asked on a card too: the timer runs on until the user approves, and
   ends when you asked unless they change it; then they log the time. Nothing is logged by itself.
 - `tracking_status({ account?, session })`: what this session tracks.
 - The user is asked to stop the timer (a card, once) when the issue is resolved (a resolution with
@@ -207,8 +207,9 @@ cycle; "go on" means the next issue, never skipping a step.
    user the staged diff and the commit message; commit (and push) only on their go-ahead.
 3. **Tracker**: the closing of "Every issue session" (one `fixCommitted` move with its comment, the
    resolution once), each write approved on its card, one at a time.
-4. **Time without gaps**: the timer runs from the first minute of the analysis. Moving to the next
-   issue, call `start_tracking` on it (the user picks Switch on its card) without `stop_tracking` in between;
+4. **Time without gaps**: the timer runs from the first minute of the analysis. In a batch this wins
+   over the closing's stop: moving to the next issue, call `start_tracking` on it (the user picks
+   Switch on its card, which ends the previous one) without `stop_tracking` in between;
    check `list_worklogs` and cover any gap with `log_work` on the issue that time belongs to.
 5. **Time report**: at the end of each issue present the time spent on it; if the user rejects the
    worklog, work the times out again from the session (leave out waits for approval) and propose them

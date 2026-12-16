@@ -9,7 +9,7 @@
 # folder, no nudges.
 
 # The language of tracker comments and notes, unless the user or the project's memory says another.
-lang="${INKLEDGER_COMMENT_LANG:-Italian}"
+lang="$(printf '%s' "${INKLEDGER_COMMENT_LANG:-Italian}" | tr -d '"\\')"
 
 # The state folder, or failure (no CLAUDE_PLUGIN_DATA, or it can't be written).
 state_dir() {
@@ -79,7 +79,8 @@ git_writes() {
 }
 
 # Did the git write ($1: commit or push) succeed? Claude Code names the git operations a command
-# made (gitOperation); without that, the output must not say it failed.
+# made (gitOperation); without that (an older Claude Code), the output must show it: "[branch sha]"
+# for a commit, "old..new  main -> main" for a push, and nothing saying it failed.
 git_ok() {
   resp="${input#*\"tool_response\"}"
   case "$resp" in
@@ -91,7 +92,12 @@ git_ok() {
     *'"interrupted":true'* | *'nothing to commit'* | *'nothing added to commit'* | *'no changes added to commit'* | \
       *'fatal: '* | *'error: failed to push'* | *'! [rejected]'* | *'Everything up-to-date'* | *'Exit code '*) return 1 ;;
   esac
-  return 0
+  if [ "$1" = commit ]; then
+    printf '%s' "$resp" | grep -Eq '\[[^]" ]+( \([a-z -]+\))? [0-9a-f]{7,40}\]'
+  else
+    case "$resp" in *' -> '*) return 0 ;; esac
+    return 1
+  fi
 }
 
 # A key this session works on: in .keys (once) and .current ($2 = force: it becomes the current one).
@@ -131,13 +137,15 @@ nudge_post() {
         case "$ops" in *"$o"*) git_ok "$o" && { op="$o"; break; } ;; esac
       done
       [ -n "$op" ] || return 0
+      # The commit's issue: a key of this session named in the command, else the current one, else
+      # the first key the command names (a word like JDK-17 never beats the session's own key).
       key=""
       cmdkeys="$(json_command | keys_in)"
       for k in $cmdkeys; do
         grep -qxF "$k" "$st/$session.keys" 2>/dev/null && { key="$k"; break; }
       done
-      [ -n "$key" ] || key="$(printf '%s\n' "$cmdkeys" | sed -n 1p)"
       [ -n "$key" ] || key="$(sed -n 1p "$st/$session.current" 2>/dev/null)"
+      [ -n "$key" ] || key="$(printf '%s\n' "$cmdkeys" | sed -n 1p)"
       [ -n "$key" ] || return 0
       marker="$st/$session.$(safe_key "$key").closing"
       [ -e "$marker" ] && return 0
@@ -150,7 +158,12 @@ nudge_post() {
       fi
       ;;
     mcp__*inkledger*__start_tracking)
-      case "$input" in *'\"status\": \"rejected\"'* | *'\"status\":\"rejected\"'*) return 0 ;; esac
+      # Only a timer that runs, follows or waits for its card (not rejected, failed, expired…).
+      case "$input" in
+        *'\"status\": \"rejected\"'* | *'\"status\": \"failed\"'* | *'\"status\": \"expired\"'* | *'\"status\": \"revoked\"'*) return 0 ;;
+        *'\"status\": \"started\"'* | *'\"status\": \"running\"'* | *'\"status\": \"following\"'* | *'\"status\": \"pending\"'* | *'\"status\": \"done\"'*) ;;
+        *) return 0 ;;
+      esac
       k="$(printf '%s' "$input" | tr -d '\n' | sed -n 's/.*"issue_key"[[:space:]]*:[[:space:]]*"\([^"\\]*\)".*/\1/p')"
       case "$k" in "" | *[!A-Za-z0-9_./#-]*) return 0 ;; esac
       remember "$k" force

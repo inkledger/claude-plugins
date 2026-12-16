@@ -97,7 +97,7 @@ suite() {
   expect_empty "second commit, same key: nothing" "$out"
 
   S3=sess-cccc-3333
-  out="$(run post "$(mcp_json $S3 start_tracking '{"issue_key":"APP-30","session":"sess-cccc-3333"}' '{\n  \"status\": \"done\",\n  \"result\": {\"status\": \"started\"}\n}')")"
+  out="$(run post "$(mcp_json $S3 start_tracking '{"issue_key":"APP-30","session":"sess-cccc-3333","from":"2026-12-16T10:00:00+01:00"}' '{\n  \"account\": \"http://localhost:3000\",\n  \"result\": {\n    \"issueKey\": \"APP-30\",\n    \"status\": \"started\"\n  },\n  \"session\": \"sess-cccc-3333\"\n}')")"
   expect_empty "start_tracking: no output" "$out"
   out="$(run post "$(bash_json $S3 "cd '/work/proj' && git add -A && git commit -m \\\"tidy\\\"" "$committed")")"
   expect_has "commit: cd && git commit, current key" "$out" "commit for APP-30."
@@ -126,13 +126,14 @@ suite() {
   expect_empty "REPL code: never read" "$out"
 
   S6=sess-ffff-6666
-  run post "$(mcp_json $S6 start_tracking '{"issue_key":"APP-60"}' '{\"status\": \"rejected\"}')" >/dev/null
+  run post "$(mcp_json $S6 start_tracking '{"issue_key":"APP-60"}' '{\n  \"account\": \"http://localhost:3000\",\n  \"result\": {\n    \"requestId\": \"r0\",\n    \"status\": \"rejected\"\n  },\n  \"session\": \"sess-ffff-6666\"\n}')" >/dev/null
+  run post "$(mcp_json $S6 start_tracking '{"issue_key":"APP-62"}' '{\n  \"account\": \"http://localhost:3000\",\n  \"result\": {\n    \"error\": \"no timer scope\",\n    \"status\": \"failed\"\n  }\n}')" >/dev/null
   out="$(run post "$(bash_json $S6 'git commit -m wip' "$committed")")"
   expect_empty "start_tracking rejected: no current key" "$out"
   run post "$(mcp_json $S6 create_issue '{"project":"APP","summary":"x"}' '{\n  \"account\": \"http://localhost:3000\",\n  \"result\": {\"status\": \"pending\", \"requestId\": \"r1\"}\n}')" >/dev/null
   out="$(run post "$(bash_json $S6 'git commit -m wip2' "$committed")")"
   expect_empty "create_issue pending: no key" "$out"
-  run post "$(mcp_json $S6 create_issue '{"project":"APP","summary":"x"}' '{\n  \"account\": \"http://localhost:3000\",\n  \"result\": {\"status\": \"done\", \"result\": {\"key\": \"APP-61\", \"url\": \"https://jira.example.com/browse/APP-61\"}}\n}')" >/dev/null
+  run post "$(mcp_json $S6 create_issue '{"project":"APP","summary":"x"}' '{\n  \"account\": \"http://localhost:3000\",\n  \"result\": {\"edited\": false, \"issueKey\": \"APP\", \"requestId\": \"r2\", \"result\": {\"connectionId\": 1, \"key\": \"APP-61\", \"url\": \"https://jira.example.com/browse/APP-61\"}, \"status\": \"done\", \"write\": \"create\"}\n}')" >/dev/null
   out="$(run post "$(bash_json $S6 'git commit -m wip3' "$committed")")"
   expect_has "create_issue done: current key" "$out" "commit for APP-61."
   S7=sess-gggg-7777
@@ -141,6 +142,27 @@ suite() {
   expect_has "push without a closing: fixPushed" "$out" "advance_issue fixPushed"
   out="$(run post "$(bash_json $S7 'git push' '{"stdout":"Everything up-to-date","stderr":"","interrupted":false}')")"
   expect_empty "push up to date: nothing" "$out"
+
+  # More command shapes.
+  S9=sess-jjjj-9999
+  run prompt "$(prompt_json $S9 'Correggi APP-90: la città non è salvata, più veloce')" >/dev/null
+  [ "$(cat "$CLAUDE_PLUGIN_DATA/$S9.keys")" = APP-90 ] && ok || bad "prompt: accented text"
+  out="$(run post "$(bash_json $S9 'cat > README.md <<'"'"'EOF'"'"'\nRun:\ngit commit -m \"APP-90\"\ngit push origin main\nEOF' '{"stdout":"","stderr":"","interrupted":false,"isImage":false,"noOutputExpected":true}')")"
+  expect_empty "git lines in a heredoc text: nothing" "$out"
+  out="$(run post "$(bash_json $S9 'git commit -m \"APP-90: x\" 2>&1 | tail -3' '{"stdout":"lint failed\nhusky - pre-commit script failed (code 1)","stderr":"","interrupted":false,"isImage":false,"noOutputExpected":false}')")"
+  expect_empty "commit failed behind a pipe: nothing" "$out"
+  out="$(run post "$(bash_json $S9 'git commit -q -m \"APP-90: x\"' '{"stdout":"","stderr":"","interrupted":false,"isImage":false,"noOutputExpected":false}')")"
+  expect_empty "quiet commit, older Claude Code (no evidence): nothing" "$out"
+  out="$(printf '{"session_id":"%s","hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_input":{"command":"git commit -m \\"APP-90: add b\\""},"tool_use_id":"t","error":"Exit code 1\\nnothing to commit, working tree clean","is_interrupt":false}' $S9 | "$SH" "$hooks/activity.sh" fail)"
+  expect_empty "fail event: silent" "$out"
+  [ -e "$CLAUDE_PLUGIN_DATA/$S9.APP-90.closing" ] && bad "fail event: no marker" || ok
+  out="$(run post "$(bash_json $S9 'git commit -F - <<'"'"'EOF'"'"'\nfix(login): keep the session\n\nUpgrades to JDK-17.\nEOF\n && git push' '{"stdout":"[feat/x 9f8e7d6] fix(login)\n To example.org:a/b.git\n   1..2  feat/x -> feat/x","stderr":"","interrupted":false,"isImage":false,"noOutputExpected":false,"gitOperation":{"commit":{"sha":"9f8e7d6","kind":"committed","branch":"feat/x"},"push":{"branch":"feat/x"}}}')")"
+  expect_has "heredoc commit && push: one closing, current key over JDK-17" "$out" "commit for APP-90."
+  n="$(count "$out" 'additionalContext')"
+  [ "$n" = 1 ] && ok || bad "commit && push: one closing (got $n)"
+  S10=sess-kkkk-1010
+  out="$(run post "$(bash_json $S10 'git commit -m \"$(cat <<'"'"'EOF'"'"'\nfix: the form\n\nRefs APP-91\nEOF\n)\"' "$committed")")"
+  expect_has "commit message from a heredoc, key in the body" "$out" "commit for APP-91."
 
   # Switches.
   S8=sess-hhhh-8888
