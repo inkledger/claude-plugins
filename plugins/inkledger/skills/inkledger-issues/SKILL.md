@@ -134,7 +134,7 @@ pass it as `session`.
   "Every issue session"), when the user says the work stops, or when you leave the issue. The stop is asked on a card too: the timer runs on until the user approves, and
   ends when you asked unless they change it; then they log the time. Nothing is logged by itself.
 - `tracking_status({ account?, session })`: what this session tracks.
-- The user is asked to stop the timer (a card, once) when the issue is resolved (a resolution with
+- The user is asked to stop the timer (a card, once), their own one this session follows too, when the issue is resolved (a resolution with
   commits saved through `save_resolution`), closed on its tracker and no comment of yours waits for
   approval. After 15 minutes without activity in the session the user's app shows the timer as left
   by a quiet session (it keeps counting; the user decides); when the session goes on it is taken back.

@@ -11,7 +11,7 @@
       "name": "inkledger",
       "source": "./plugins/inkledger",
       "description": "Your inkledger issues from Claude Code, through the inkledger app (macOS, Windows): search and download them, write plans and resolutions, comment and change status with your approval, and track time on the issue a session works on.",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "category": "productivity",
       "keywords": [
         "issues",
