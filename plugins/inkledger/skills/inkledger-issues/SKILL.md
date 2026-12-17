@@ -69,6 +69,10 @@ you work on an issue.
   linking. They wait up to two minutes and answer `status`: `done` (with `result`; `edited` when the
   user changed the text), `rejected`, `failed` (nothing written), `unknown` (it may have been written: check the issue before
   asking again), `expired`, `revoked`, or `pending` with its `requestId`.
+- `list_versions({ account?, key, connectionId? })` and `set_fix_version({ account?, key, connectionId?, name })`:
+  the release versions of the issue's project (Jira) and one added to its Fix versions (the others stay;
+  created in the project when missing; already set answers `done` at once). Use the name list_versions
+  gives, in the project's own naming; approved on its card like a comment, the user may change the name.
 - `write_status({ account?, requestId })`: how a write asked before ended (same statuses).
 - `save_assessment({ account?, key, connectionId?, batch, sections: { verdict, evidence?, next?, situation?, comment? }, topic?, tags? })`:
   the user's verdict on one issue in a batch (a triage of many issues): one call per issue, the same
